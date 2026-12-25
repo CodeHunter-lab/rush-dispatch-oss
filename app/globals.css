@@ -1,0 +1,319 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Default: EMERALD COMMAND — Enterprise Logistics Control Center */
+  :root,
+  [data-theme="emerald"] {
+    --background: 160 46% 5%;        /* #07130F Main Canvas */
+    --foreground: 142 48% 95%;       /* #EDF8F1 Main Text */
+
+    --card: 151 36% 12%;             /* #13281E Elevated Cards */
+    --card-foreground: 142 48% 95%;  /* #EDF8F1 */
+
+    --popover: 156 38% 10%;          /* #10241C Standard Panels */
+    --popover-foreground: 142 48% 95%;
+
+    --primary: 158 71% 42%;          /* #1FB981 Primary Emerald */
+    --primary-hover: 158 67% 47%;    /* #27C68C Emerald Hover */
+    --primary-foreground: 160 46% 5%;/* #07130F High-contrast dark ink on emerald */
+
+    --highlight: 150 67% 70%;        /* #7DE6B1 Mint Highlight */
+    --secondary: 153 34% 15%;        /* #1A3529 Interactive Surfaces */
+    --secondary-foreground: 142 48% 95%;
+
+    --muted: 156 38% 10%;            /* #10241C */
+    --muted-foreground: 141 17% 70%; /* #A7BEAF Secondary Text */
+    --subtle-foreground: 144 12% 55%;/* #80998A Muted Text */
+
+    --accent: 151 33% 17%;           /* #1D3A2C Hover Surfaces */
+    --accent-foreground: 142 48% 95%;
+
+    --destructive: 356 70% 66%;      /* #E56B73 Danger */
+    --destructive-foreground: 160 46% 5%;
+
+    --warning: 39 73% 63%;           /* #E6B45A Warning */
+    --warning-foreground: 160 46% 5%;
+
+    --success: 157 60% 49%;          /* #32C98E Success */
+    --success-foreground: 160 46% 5%;
+
+    --info: 175 51% 56%;             /* #54C8BE Information */
+
+    --border: 145 27% 23%;           /* #2B4A38 Borders */
+    --separator: 148 28% 19%;        /* #244031 Subtle Separators */
+    --input: 153 34% 15%;            /* #1A3529 */
+    --ring: 158 71% 42%;             /* #1FB981 */
+
+    /* Semantic surface ladder (mapped to navy-* Tailwind classes for seamless cross-page adoption) */
+    --surface-950: 154 38% 8%;       /* #0D1D16 Main Sidebar / Deep Inset */
+    --surface-900: 156 38% 10%;      /* #10241C Standard Panels / Header */
+    --surface-850: 151 36% 12%;      /* #13281E Elevated Cards */
+    --surface-800: 153 34% 15%;      /* #1A3529 Interactive Surfaces */
+    --surface-700: 151 33% 17%;      /* #1D3A2C Hover Surfaces */
+    --surface-600: 145 27% 23%;      /* #2B4A38 Borders */
+
+    --radius: 0.625rem;
+  }
+
+  /* Command Navy Theme */
+  [data-theme="navy"] {
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+    --card: 222 44% 9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 44% 9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217 91% 60%;
+    --primary-hover: 217 91% 65%;
+    --primary-foreground: 210 40% 98%;
+    --highlight: 213 94% 68%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 33% 14%;
+    --muted-foreground: 215 20% 65%;
+    --subtle-foreground: 215 16% 52%;
+    --accent: 217 33% 18%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 47% 11%;
+    --success: 160 84% 39%;
+    --success-foreground: 210 40% 98%;
+    --info: 199 89% 48%;
+    --border: 217 33% 18%;
+    --separator: 217 33% 15%;
+    --input: 217 33% 18%;
+    --ring: 217 91% 60%;
+    --surface-950: 224 48% 4%;
+    --surface-900: 223 39% 7%;
+    --surface-850: 224 44% 10%;
+    --surface-800: 222 44% 14%;
+    --surface-700: 223 40% 18%;
+    --surface-600: 223 38% 25%;
+  }
+
+  /* Modern Charcoal / Dark Theme */
+  [data-theme="charcoal"] {
+    --background: 240 10% 5%;
+    --foreground: 0 0% 98%;
+    --card: 240 6% 9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 6% 9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 217 91% 60%;
+    --primary-hover: 217 91% 65%;
+    --primary-foreground: 0 0% 98%;
+    --highlight: 213 94% 68%;
+    --secondary: 240 5% 16%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 5% 14%;
+    --muted-foreground: 240 5% 65%;
+    --subtle-foreground: 240 5% 50%;
+    --accent: 240 5% 18%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 240 10% 5%;
+    --success: 160 84% 39%;
+    --success-foreground: 0 0% 98%;
+    --info: 199 89% 48%;
+    --border: 240 5% 18%;
+    --separator: 240 5% 15%;
+    --input: 240 5% 18%;
+    --ring: 217 91% 60%;
+    --surface-950: 240 10% 4%;
+    --surface-900: 240 7% 7%;
+    --surface-850: 240 6% 10%;
+    --surface-800: 240 5% 14%;
+    --surface-700: 240 5% 19%;
+    --surface-600: 240 5% 26%;
+  }
+
+  /* Professional Light / Daylight Ops Theme */
+  [data-theme="light"] {
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 158 71% 36%;
+    --primary-hover: 158 71% 32%;
+    --primary-foreground: 0 0% 100%;
+    --highlight: 158 71% 32%;
+    --secondary: 214 32% 91%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 94%;
+    --muted-foreground: 215 16% 40%;
+    --subtle-foreground: 215 16% 48%;
+    --accent: 210 40% 93%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 32 95% 42%;
+    --warning-foreground: 0 0% 100%;
+    --success: 158 71% 34%;
+    --success-foreground: 0 0% 100%;
+    --info: 175 65% 34%;
+    --border: 214 32% 86%;
+    --separator: 214 32% 90%;
+    --input: 214 32% 84%;
+    --ring: 158 71% 36%;
+    --surface-950: 210 40% 96%;
+    --surface-900: 0 0% 100%;
+    --surface-850: 210 40% 98%;
+    --surface-800: 214 32% 93%;
+    --surface-700: 214 32% 86%;
+    --surface-600: 215 25% 75%;
+  }
+
+  /* Customizable Accent Palettes */
+  [data-accent="emerald"] {
+    --primary: 158 71% 42%;
+    --primary-hover: 158 67% 47%;
+    --primary-foreground: 160 46% 5%;
+    --ring: 158 71% 42%;
+  }
+  [data-theme="light"][data-accent="emerald"] {
+    --primary: 158 71% 36%;
+    --primary-hover: 158 71% 32%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 158 71% 36%;
+  }
+  [data-accent="blue"] {
+    --primary: 217 91% 60%;
+    --primary-hover: 217 91% 65%;
+    --primary-foreground: 210 40% 98%;
+    --ring: 217 91% 60%;
+  }
+  [data-accent="indigo"] {
+    --primary: 239 84% 67%;
+    --primary-hover: 239 84% 72%;
+    --primary-foreground: 210 40% 98%;
+    --ring: 239 84% 67%;
+  }
+  [data-accent="cyan"] {
+    --primary: 175 51% 56%;
+    --primary-hover: 175 51% 62%;
+    --primary-foreground: 160 46% 5%;
+    --ring: 175 51% 56%;
+  }
+  [data-accent="amber"] {
+    --primary: 39 73% 63%;
+    --primary-hover: 39 78% 68%;
+    --primary-foreground: 160 46% 5%;
+    --ring: 39 73% 63%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-primary/25 selection:text-highlight transition-colors duration-200;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+/* Tabular financial figures */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Emerald Command & Multi-Theme Readable Contrast Harmonization */
+[data-theme="emerald"] .text-zinc-400,
+[data-theme="emerald"] .text-slate-400 {
+  color: #A7BEAF;
+}
+[data-theme="emerald"] .text-zinc-500,
+[data-theme="emerald"] .text-slate-500 {
+  color: #80998A;
+}
+[data-theme="emerald"] .text-zinc-300,
+[data-theme="emerald"] .text-slate-300,
+[data-theme="emerald"] .text-zinc-200,
+[data-theme="emerald"] .text-slate-200 {
+  color: #EDF8F1;
+}
+[data-theme="emerald"] .text-white:not(.bg-destructive, .bg-destructive *) {
+  color: #EDF8F1;
+}
+
+/* Light theme readable contrast adaptations for legacy dark-mode utility classes */
+[data-theme="light"] .text-white:not(.bg-primary, .bg-primary *, .bg-blue-600, .bg-blue-600 *, .bg-blue-700, .bg-blue-700 *, .bg-emerald-600, .bg-emerald-600 *, .bg-red-600, .bg-red-600 *, .bg-amber-600, .bg-amber-600 *, .bg-indigo-600, .bg-indigo-600 *, [data-preserve-white]) {
+  color: hsl(222 47% 11%);
+}
+[data-theme="light"] .text-zinc-200,
+[data-theme="light"] .text-slate-200,
+[data-theme="light"] .text-zinc-300,
+[data-theme="light"] .text-slate-300 {
+  color: hsl(215 25% 27%);
+}
+[data-theme="light"] .text-zinc-400,
+[data-theme="light"] .text-slate-400,
+[data-theme="light"] .text-zinc-500 {
+  color: hsl(215 16% 42%);
+}
+[data-theme="light"] .text-blue-400 {
+  color: hsl(221 83% 48%);
+}
+[data-theme="light"] .text-emerald-400 {
+  color: hsl(158 71% 30%);
+}
+[data-theme="light"] .text-amber-400 {
+  color: hsl(32 95% 38%);
+}
+[data-theme="light"] .text-red-400 {
+  color: hsl(0 72% 45%);
+}
+
+/* Standardized scrollbar adapting to active theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: hsl(var(--surface-950));
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.6);
+}
+
+/* Restrained motion system */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide {
+  animation: fadeSlideIn 0.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

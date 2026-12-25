@@ -1,0 +1,96 @@
+# ==============================================================================
+# Dependencies & Package Managers
+# ==============================================================================
+node_modules/
+.pnp
+.pnp.js
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+
+# ==============================================================================
+# Environment & Secrets (NEVER COMMIT)
+# ==============================================================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+*.pem
+*.key
+*.cert
+*.crt
+
+# Exception: Allow deployment example template
+!.env.example
+
+# ==============================================================================
+# Next.js Build Outputs & Production Artifacts
+# ==============================================================================
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# ==============================================================================
+# Databases (Development & Test SQLite Stores)
+# ==============================================================================
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+test-db/
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ==============================================================================
+# Backups & Snapshots
+# ==============================================================================
+backups/
+*.db.bak
+*.backup
+
+# ==============================================================================
+# Uploaded Documents & Local Storage
+# ==============================================================================
+/storage/
+
+# ==============================================================================
+# Testing, Coverage & Playwright Artifacts
+# ==============================================================================
+coverage/
+playwright-report/
+test-results/
+
+# ==============================================================================
+# OS & Editor Files
+# ==============================================================================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+
+# ==============================================================================
+# Logs & Debugging
+# ==============================================================================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*

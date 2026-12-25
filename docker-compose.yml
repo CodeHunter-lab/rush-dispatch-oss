@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL 16 Production-grade database container
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rush_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rush_secure_password_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-rush_dispatch_staging}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rush_admin -d rush_dispatch_staging"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Rush Dispatch Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://rush_admin:rush_secure_password_2026@db:5432/rush_dispatch_staging?schema=public
+      POSTGRES_PRISMA_URL: postgresql://rush_admin:rush_secure_password_2026@db:5432/rush_dispatch_staging?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-replace_with_32_char_minimum_random_key_for_staging}
+      AUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      STORAGE_PROVIDER: local
+      AI_PROVIDER: mock
+      BILLING_PROVIDER: MOCK
+      CRON_SECRET: ${CRON_SECRET:-staging_cron_secret_key_2026}
+
+volumes:
+  pgdata:

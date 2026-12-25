@@ -1,0 +1,29 @@
+{
+  "framework": "nextjs",
+  "regions": [
+    "cle1"
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/email-sync",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/telematics-sync",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/quota-reset",
+      "schedule": "0 0 1 * *"
+    },
+    {
+      "path": "/api/cron/maintenance",
+      "schedule": "0 3 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "security/auth-hardening-20261114": false
+    }
+  }
+}

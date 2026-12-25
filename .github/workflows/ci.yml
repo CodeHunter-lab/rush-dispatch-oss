@@ -1,0 +1,217 @@
+name: Rush Dispatch CI Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_ENV: "test"
+  DATABASE_URL: "file:./ci.db"
+  POSTGRES_PRISMA_URL: "postgresql://postgres:postgres@localhost:5432/rush_dispatch_prod?schema=public"
+  POSTGRES_URL_NON_POOLING: "postgresql://postgres:postgres@localhost:5432/rush_dispatch_prod?schema=public"
+  AUTH_SECRET: "ci-pipeline-temporary-secret-key-at-least-32-chars"
+  DEV_BOOTSTRAP_EMAIL: "dispatcher@rushdispatch.com"
+  DEV_BOOTSTRAP_PASSWORD: "RushDispatch2026!" # CI-only dummy credential, never deployed
+  AI_PROVIDER: "mock"
+  BILLING_PROVIDER: "MOCK"
+  STORAGE_PROVIDER: "local"
+  ROUTING_PROVIDER: "manual"
+
+jobs:
+  validate:
+    name: Type Check, Schema Parity & Secret Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client (SQLite)
+        run: npx prisma generate --schema=prisma/schema.prisma
+
+      - name: Validate PostgreSQL Production Schema Parity
+        run: npm run db:validate:pg
+
+      - name: TypeScript Static Type Check
+        run: npm run type-check
+
+      - name: Secret & File Hygiene Scan
+        run: |
+          if [ -f .env ] || [ -f .env.local ] || [ -f .env.production ]; then
+            echo "Error: Forbidden environment file found in repository"
+            exit 1
+          fi
+          echo "Secret scan passed: no forbidden .env files present in repository."
+
+  unit-integration-tests:
+    name: Vitest Unit & Integration Suites
+    runs-on: ubuntu-latest
+    needs: validate
+    env:
+      DATABASE_URL: "file:./test-ci.db"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate --schema=prisma/schema.prisma
+
+      - name: Initialize Isolated SQLite Test Database
+        run: npx prisma db push --schema=prisma/schema.prisma --accept-data-loss
+
+      - name: Run All Vitest Test Suites (366+ tests)
+        run: npm test
+
+  postgres-integration-tests:
+    name: Real PostgreSQL Service Integration Tests
+    runs-on: ubuntu-latest
+    needs: validate
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres_test_user
+          POSTGRES_PASSWORD: postgres_test_password_secure_2026
+          POSTGRES_DB: rush_dispatch_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: "postgresql://postgres_test_user:postgres_test_password_secure_2026@localhost:5432/rush_dispatch_test?schema=public"
+      POSTGRES_PRISMA_URL: "postgresql://postgres_test_user:postgres_test_password_secure_2026@localhost:5432/rush_dispatch_test?schema=public"
+      POSTGRES_URL_NON_POOLING: "postgresql://postgres_test_user:postgres_test_password_secure_2026@localhost:5432/rush_dispatch_test?schema=public"
+      TEST_POSTGRES: "true"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client (PostgreSQL)
+        run: npx prisma generate --schema=prisma/schema.postgresql.prisma
+
+      - name: Apply Real Schema to Disposable PostgreSQL Database
+        run: npx prisma db push --schema=prisma/schema.postgresql.prisma --accept-data-loss
+
+      - name: Verify PostgreSQL System Catalog & Migration Tool
+        run: node scripts/postgres-migrate.js --verify
+
+      - name: Run Real PostgreSQL Integration & Compatibility Tests
+        run: npm run test:pg
+
+  build:
+    name: Next.js Production Build
+    runs-on: ubuntu-latest
+    needs: validate
+    env:
+      DATABASE_URL: "file:./build-temp.db"
+      NEXT_PUBLIC_APP_NAME: "Rush Dispatch"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      AUTH_URL: "http://localhost:3000"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate --schema=prisma/schema.prisma
+
+      - name: Initialize Temporary SQLite Build Database
+        run: npx prisma db push --schema=prisma/schema.prisma --accept-data-loss
+
+      - name: Compile Production Build
+        run: npm run build
+
+  e2e-browser-tests:
+    name: Playwright Real Browser E2E (Desktop Chrome)
+    runs-on: ubuntu-latest
+    needs: [unit-integration-tests, build, postgres-integration-tests]
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: "file:./test-db/test.db"
+      PORT: "3001"
+      AUTH_URL: "http://localhost:3001"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3001"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate --schema=prisma/schema.prisma
+
+      - name: Install Playwright Chromium Browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Initialize Isolated Test Database
+        run: node scripts/setup-test-db.js
+
+      - name: Run Playwright Desktop Chrome Smoke Suite
+        run: npx playwright test e2e/app.spec.ts --project="Desktop Chrome 1440x900"
+
+      - name: Upload Playwright Failure Artifacts (If Failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-report
+          path: playwright-report/
+          retention-days: 5

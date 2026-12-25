@@ -1,0 +1,706 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  passwordHash String
+  role         String       @default("DISPATCHER") // ADMIN, DISPATCHER, VIEWER
+  memberships  Membership[]
+  auditEvents  AuditEvent[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Organization {
+  id           String       @id @default(cuid())
+  name         String
+  slug         String       @unique
+  address      String?
+  phone        String?
+  email        String?
+  dotNumber    String?
+  mcNumber     String?
+  memberships  Membership[]
+  trucks       Truck[]
+  drivers      Driver[]
+  loads        Load[]
+  contacts     Contact[]
+  tasks        Task[]
+  documents    Document[]
+  invoices     Invoice[]
+  transactions FinancialTransaction[]
+  auditEvents  AuditEvent[]
+  notifications Notification[]
+  dutyLogs     DriverDutyLog[]
+  emailAccounts EmailAccount[]
+  emailMessages EmailMessage[]
+  emailSendApprovals EmailSendApproval[]
+  telematicsConnections TelematicsConnection[]
+  deviceMappings        TelematicsDeviceMapping[]
+  gpsObservations       TruckGpsObservation[]
+  telematicsAlerts      TelematicsAlert[]
+  billingCustomer       BillingCustomer?
+  subscriptions         Subscription[]
+  usageCounters         UsageCounter[]
+  billingInvoices       BillingInvoice[]
+  billingAuditEvents    BillingAuditEvent[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+  userId         String
+  organizationId String
+  role           String       @default("DISPATCHER")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([userId, organizationId])
+}
+
+model Truck {
+  id                        String       @id @default(cuid())
+  organizationId            String
+  unitNumber                String
+  name                      String
+  truckType                 String
+  equipmentType             String       // DRY_VAN, REEFER, FLATBED, STEP_DECK, POWER_ONLY, BOX_TRUCK
+  trailerType               String
+  trailerDimensions         String?
+  payloadCapacityLbs        Int
+  currentLocationCity       String
+  currentLocationState      String
+  currentLocationZip        String?
+  locationUpdatedAt         DateTime     @default(now())
+  homeBaseCity              String
+  homeBaseState             String
+  status                    String       @default("AVAILABLE") // AVAILABLE, RESERVED, DISPATCHED, IN_TRANSIT, UNAVAILABLE, UNDER_MAINTENANCE, INACTIVE
+  preferredRegions          String       @default("Midwest,South")
+  maxDeadheadMiles          Int          @default(150)
+  fuelMpg                   Float        @default(6.5)
+  fuelPricePerGallonDefault Float        @default(4.10)
+  driverCostPerMile         Float        @default(0.65)
+  maintenanceCostPerMile    Float        @default(0.20)
+  insuranceCostPerMile      Float        @default(0.18)
+  notes                     String?
+  lastKnownLatitude         Float?
+  lastKnownLongitude        Float?
+  lastLocationTime          DateTime?
+  lastLocationAddress       String?
+  movementStatus            String?              // MOVING, IDLE, STOPPED, UNKNOWN
+  telematicsSource          String?              // SAMSARA, MOTIVE, GEOTAB, MOCK, MANUAL
+  organization              Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  drivers                   Driver[]
+  loads                     Load[]
+  tasks                     Task[]
+  documents                 Document[]
+  deviceMappings            TelematicsDeviceMapping[]
+  gpsObservations           TruckGpsObservation[]
+  telematicsAlerts          TelematicsAlert[]
+  createdAt                 DateTime     @default(now())
+  updatedAt                 DateTime     @updatedAt
+
+  @@unique([organizationId, unitNumber])
+}
+
+model Driver {
+  id                  String       @id @default(cuid())
+  organizationId      String
+  fullName            String
+  phone               String
+  email               String?
+  assignedTruckId     String?
+  isAvailable         Boolean      @default(true)
+  currentLocation     String?
+  homeBase            String
+  cdlNumberMasked     String?
+  licenseVerified     Boolean      @default(false)
+  medicalCertVerified Boolean      @default(false)
+  notes               String?
+  hosRuleSet          String          @default("70_8") // 70_8 (70h/8d), 60_7 (60h/7d)
+  isShortHaul         Boolean         @default(false)  // 150-air-mile short haul exemption
+  hasSleeperBerth     Boolean         @default(true)   // Sleeper berth equipped
+  adverseConditionsActive Boolean     @default(false)  // Adverse driving conditions exception (+2h)
+  organization        Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedTruck       Truck?          @relation(fields: [assignedTruckId], references: [id], onDelete: SetNull)
+  loads               Load[]
+  documents           Document[]
+  dutyLogs            DriverDutyLog[]
+  deviceMappings      TelematicsDeviceMapping[]
+  telematicsAlerts    TelematicsAlert[]
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime     @updatedAt
+}
+
+model Load {
+  id                     String              @id @default(cuid())
+  organizationId         String
+  refNumber              String
+  brokerName             String
+  brokerageCompany       String
+  brokerPhone            String?
+  brokerEmail            String?
+  rawListingText         String
+  originCity             String
+  originState            String
+  originZip              String?
+  destinationCity        String
+  destinationState       String
+  destinationZip         String?
+  pickupDate             String
+  pickupTimeWindow       String?
+  deliveryDate           String
+  deliveryTimeWindow     String?
+  equipmentRequired      String              // DRY_VAN, REEFER, etc.
+  commodity              String
+  weightLbs              Int
+  loadedMiles            Float
+  loadedMilesProvenance  String              @default("USER_PROVIDED") // VERIFIED_FACT, USER_PROVIDED, etc.
+  offeredRate            Float
+  finalRate              Float?
+  rateProvenance         String              @default("USER_PROVIDED")
+  stopsCount             Int                 @default(2)
+  status                 String              @default("UNDER_REVIEW") // NEW_UNPROCESSED, UNDER_REVIEW, MATCHED, BOOKED, DISPATCHED, IN_TRANSIT, DELIVERED, INVOICED, PAID, CANCELLED_TONU
+  assignedTruckId        String?
+  assignedDriverId       String?
+  specialInstructions    String?
+  organization           Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedTruck          Truck?              @relation(fields: [assignedTruckId], references: [id], onDelete: SetNull)
+  assignedDriver         Driver?             @relation(fields: [assignedDriverId], references: [id], onDelete: SetNull)
+  statusHistory          LoadStatusHistory[]
+  tasks                  Task[]
+  documents              Document[]
+  invoices               Invoice[]
+  transactions           FinancialTransaction[]
+  emailMessages          EmailMessage[]
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  @@unique([organizationId, refNumber])
+}
+
+model LoadStatusHistory {
+  id             String   @id @default(cuid())
+  loadId         String
+  previousStatus String?
+  newStatus      String
+  changedBy      String   @default("Dispatcher")
+  reason         String?
+  load           Load     @relation(fields: [loadId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+}
+
+model Contact {
+  id             String                @id @default(cuid())
+  organizationId String
+  name           String
+  company        String
+  role           String                @default("Broker Rep")
+  email          String?
+  phone          String?
+  notes          String?
+  rating         Int                   @default(5)
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  communications CommunicationRecord[]
+  emailMessages  EmailMessage[]
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+}
+
+model CommunicationRecord {
+  id             String       @id @default(cuid())
+  organizationId String
+  contactId      String?
+  loadId         String?
+  channel        String       @default("PHONE") // PHONE, EMAIL, DAT_MSG, SMS
+  contactPerson  String
+  summary        String
+  outcome        String?
+  agreedTerms    String?
+  nextFollowUpDate String?
+  contact        Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+}
+
+model Task {
+  id             String       @id @default(cuid())
+  organizationId String
+  title          String
+  description    String?
+  priority       String       @default("NORMAL") // LOW, NORMAL, HIGH, URGENT
+  status         String       @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED, OVERDUE, CANCELLED
+  dueAt          DateTime
+  timezone       String       @default("America/Chicago")
+  relatedLoadId  String?
+  relatedTruckId String?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  load           Load?        @relation(fields: [relatedLoadId], references: [id], onDelete: SetNull)
+  truck          Truck?       @relation(fields: [relatedTruckId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Document {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  loadId             String?
+  truckId            String?
+  driverId           String?
+  title              String
+  category           String       // RATE_CON, BOL, POD, CARRIER_PACKET, INVOICE, RECEIPT
+  fileUrl            String
+  fileName           String
+  fileSize           Int          @default(0)
+  mimeType           String       @default("application/pdf")
+  verificationStatus String       @default("UNVERIFIED") // VERIFIED, UNVERIFIED, REJECTED
+  notes              String?
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  load               Load?        @relation(fields: [loadId], references: [id], onDelete: SetNull)
+  truck              Truck?       @relation(fields: [truckId], references: [id], onDelete: SetNull)
+  driver             Driver?      @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+}
+
+model Invoice {
+  id             String                 @id @default(cuid())
+  organizationId String
+  loadId         String?
+  invoiceNumber  String
+  customerName   String
+  amount         Float
+  status         String                 @default("DRAFT") // DRAFT, ISSUED, PARTIALLY_PAID, PAID, OVERDUE, VOID
+  issueDate      String
+  dueDate        String
+  paymentDate    String?
+  notes          String?
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  load           Load?                  @relation(fields: [loadId], references: [id], onDelete: SetNull)
+  transactions   FinancialTransaction[]
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  @@unique([organizationId, invoiceNumber])
+}
+
+model FinancialTransaction {
+  id              String       @id @default(cuid())
+  organizationId  String
+  loadId          String?
+  invoiceId       String?
+  type            String       // REVENUE, EXPENSE
+  category        String       // FREIGHT_PAYMENT, FUEL, DRIVER_PAY, TOLLS, MAINTENANCE, ACCESSORIAL
+  amount          Float
+  description     String
+  transactionDate String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  load            Load?        @relation(fields: [loadId], references: [id], onDelete: SetNull)
+  invoice         Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+}
+
+model AuditEvent {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String?
+  entityType     String
+  entityId       String
+  action         String       // CREATE, UPDATE, DELETE, ASSIGN, STATUS_CHANGE
+  detailsJson    String?
+  ipAddress      String?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+}
+
+model Notification {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String?
+  title          String
+  description    String
+  type           String       @default("INFO") // INFO, WARNING, CRITICAL, SUCCESS
+  read           Boolean      @default(false)
+  link           String?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+}
+
+model DriverDutyLog {
+  id              String       @id @default(cuid())
+  organizationId  String
+  driverId        String
+  status          String       // OFF_DUTY, SLEEPER_BERTH, DRIVING, ON_DUTY_NOT_DRIVING
+  startTime       DateTime
+  endTime         DateTime?    // null indicates current active duty status
+  durationMinutes Int?         // cached duration in minutes
+  locationCity    String?
+  locationState   String?
+  dataSource      String       @default("MANUAL") // MANUAL, SIMULATED, ELD_MOCK, PROVIDER_REPORTED
+  isManualEntry   Boolean      @default(true)
+  isSimulated     Boolean      @default(false)
+  externalEventId String?      // Unique provider event identifier for deduplication
+  connectionId    String?      // Telematics connection source
+  remarks         String?
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  driver          Driver       @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([organizationId, driverId, startTime])
+}
+
+model EmailAccount {
+  id                    String              @id @default(cuid())
+  organizationId        String
+  userId                String?
+  provider              String              @default("MOCK") // GMAIL, OUTLOOK, MOCK
+  emailAddress          String
+  displayName           String?
+  encryptedAccessToken  String?             // AES-256-GCM encrypted
+  encryptedRefreshToken String?             // AES-256-GCM encrypted
+  tokenExpiresAt        DateTime?
+  scope                 String?
+  status                String              @default("CONNECTED") // CONNECTED, DISCONNECTED, ERROR, REVOKED
+  lastSyncAt            DateTime?
+  syncCursor            String?
+  errorMessage          String?
+  organization          Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  messages              EmailMessage[]
+  approvals             EmailSendApproval[]
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  @@unique([organizationId, emailAddress])
+  @@index([organizationId, status])
+}
+
+model EmailMessage {
+  id                    String              @id @default(cuid())
+  organizationId        String
+  accountId             String
+  providerMessageId     String              // Unique ID from Gmail/Outlook/Mock
+  providerThreadId      String?             // Thread ID from provider
+  folder                String              @default("INBOX") // INBOX, SENT, DRAFTS, ARCHIVE, TRASH
+  direction             String              @default("INBOUND") // INBOUND, OUTBOUND
+  fromAddress           String
+  fromName              String?
+  toAddresses           String              // Serialized recipient list
+  ccAddresses           String?
+  bccAddresses          String?
+  subject               String
+  snippet               String?
+  bodyText              String
+  bodyHtml              String?
+  receivedAt            DateTime?
+  sentAt                DateTime?
+  isRead                Boolean             @default(false)
+  deliveryStatus        String              @default("DELIVERED") // DRAFT, READY_FOR_REVIEW, APPROVED, SENDING, SENT, FAILED, DELIVERY_UNKNOWN, DELIVERED
+  replyStatus           String              @default("NO_REPLY_YET") // NO_REPLY_YET, REPLY_RECEIVED, REQUIRES_ATTENTION, CLOSED
+  aiSentiment           String?             // INTERESTED, NEGOTIATING, ACCEPTED, DECLINED, NEEDS_REVIEW (Suggestion only!)
+  contactId             String?
+  loadId                String?
+  communicationRecordId String?
+  organization          Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  account               EmailAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  contact               Contact?            @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  load                  Load?               @relation(fields: [loadId], references: [id], onDelete: SetNull)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  @@unique([accountId, providerMessageId])
+  @@index([organizationId, folder, receivedAt])
+  @@index([organizationId, providerThreadId])
+  @@index([organizationId, loadId])
+}
+
+model EmailSendApproval {
+  id                    String              @id @default(cuid())
+  organizationId        String
+  userId                String
+  accountId             String
+  approvalTicket        String              @unique // Cryptographic random HMAC token
+  toAddresses           String
+  ccAddresses           String?
+  bccAddresses          String?
+  subject               String
+  bodyHash              String              // SHA-256 hash of reviewed body
+  draftMessageId        String?
+  expiresAt             DateTime
+  consumedAt            DateTime?
+  status                String              @default("PENDING") // PENDING, CONSUMED, EXPIRED, REVOKED
+  organization          Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  account               EmailAccount        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt             DateTime            @default(now())
+
+  @@index([organizationId, approvalTicket])
+}
+
+model TelematicsConnection {
+  id                    String                    @id @default(cuid())
+  organizationId        String
+  provider              String                    // SAMSARA, MOTIVE, GEOTAB, MOCK
+  displayName           String?
+  status                String                    @default("CONNECTED") // CONNECTED, DISCONNECTED, ERROR, REVOKED
+  encryptedApiKey       String?                   // AES-256-GCM encrypted
+  encryptedApiSecret    String?                   // AES-256-GCM encrypted
+  encryptedAccessToken  String?                   // AES-256-GCM encrypted
+  encryptedRefreshToken String?                   // AES-256-GCM encrypted
+  tokenExpiresAt        DateTime?
+  webhookSecret         String?
+  lastSyncAt            DateTime?
+  lastError             String?
+  metadataJson          String?                   // e.g. group IDs, database names
+  isMock                Boolean                   @default(false)
+  organization          Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deviceMappings        TelematicsDeviceMapping[]
+  gpsObservations       TruckGpsObservation[]
+  telematicsAlerts      TelematicsAlert[]
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+
+  @@unique([organizationId, provider, displayName])
+  @@index([organizationId, status])
+}
+
+model TelematicsDeviceMapping {
+  id                String               @id @default(cuid())
+  organizationId    String
+  connectionId      String
+  provider          String               // SAMSARA, MOTIVE, GEOTAB, MOCK
+  externalVehicleId String?              // Provider asset/vehicle ID
+  externalDriverId  String?              // Provider driver ID
+  truckId           String?
+  driverId          String?
+  syncEnabled       Boolean              @default(true)
+  lastSeenAt        DateTime?
+  metadataJson      String?
+  organization      Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  connection        TelematicsConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  truck             Truck?               @relation(fields: [truckId], references: [id], onDelete: SetNull)
+  driver            Driver?              @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([organizationId, externalVehicleId])
+  @@index([organizationId, externalDriverId])
+  @@index([connectionId, truckId])
+}
+
+model TruckGpsObservation {
+  id                  String                @id @default(cuid())
+  organizationId      String
+  truckId             String
+  connectionId        String?
+  externalVehicleId   String?
+  latitude            Float
+  longitude           Float
+  altitudeMeters      Float?
+  headingDegrees      Float?
+  speedMph            Float?
+  accuracyMeters      Float?
+  movementState       String                @default("UNKNOWN") // MOVING, IDLE, STOPPED, UNKNOWN
+  engineState         String?               // ON, OFF, IDLE
+  odometerMiles       Float?
+  fuelPercent         Float?
+  locationCity        String?
+  locationState       String?
+  locationDescription String?
+  observationTime     DateTime
+  ingestedAt          DateTime              @default(now())
+  dataSource          String                @default("PROVIDER_REPORTED") // PROVIDER_REPORTED, SIMULATED, MANUAL
+  isStale             Boolean               @default(false)
+  rawPayloadJson      String?
+  organization        Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  truck               Truck                 @relation(fields: [truckId], references: [id], onDelete: Cascade)
+  connection          TelematicsConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  createdAt           DateTime              @default(now())
+
+  @@index([organizationId, truckId, observationTime])
+  @@index([truckId, observationTime])
+}
+
+model TelematicsAlert {
+  id             String                @id @default(cuid())
+  organizationId String
+  truckId        String?
+  driverId       String?
+  connectionId   String?
+  alertType      String                // STALE_GPS, LOST_CONNECTION, HOS_WARNING, HOS_VIOLATION, POSSIBLE_DELAY, ASSIGNMENT_MISMATCH, UNMAPPED_DEVICE
+  severity       String                @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  title          String
+  message        String
+  status         String                @default("ACTIVE") // ACTIVE, ACKNOWLEDGED, RESOLVED, DISMISSED
+  detailsJson    String?
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  truck          Truck?                @relation(fields: [truckId], references: [id], onDelete: SetNull)
+  driver         Driver?               @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  connection     TelematicsConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  createdAt      DateTime              @default(now())
+  resolvedAt     DateTime?
+
+  @@index([organizationId, status])
+  @@index([organizationId, alertType])
+}
+
+// ==========================================
+// PHASE 9: SAAS SUBSCRIPTION & BILLING MODELS
+// ==========================================
+
+model BillingCustomer {
+  id                 String       @id @default(cuid())
+  organizationId     String       @unique
+  provider           String       @default("MOCK") // MOCK, STRIPE
+  providerCustomerId String?      @unique
+  billingEmail       String?
+  billingName        String?
+  currency           String       @default("USD")
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([providerCustomerId])
+}
+
+model Subscription {
+  id                     String              @id @default(cuid())
+  organizationId         String
+  planId                 String              // FREE, STARTER, PROFESSIONAL, ENTERPRISE
+  status                 String              @default("ACTIVE") // FREE, TRIALING, ACTIVE, PAST_DUE, UNPAID, CANCELED, INCOMPLETE, PAUSED
+  provider               String              @default("MOCK")   // MOCK, STRIPE
+  providerSubscriptionId String?             @unique
+  providerPriceId        String?
+  currentPeriodStart     DateTime            @default(now())
+  currentPeriodEnd       DateTime
+  cancelAtPeriodEnd      Boolean             @default(false)
+  canceledAt             DateTime?
+  trialStart             DateTime?
+  trialEnd               DateTime?
+  metadataJson           String?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  organization           Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  events                 SubscriptionEvent[]
+
+  @@index([organizationId, status])
+  @@index([providerSubscriptionId])
+}
+
+model SubscriptionPlan {
+  id                   String   @id // FREE, STARTER, PROFESSIONAL, ENTERPRISE
+  name                 String
+  description          String
+  tierLevel            Int      @default(0) // 0: Free, 1: Starter, 2: Pro, 3: Enterprise
+  monthlyPriceCents    Int      @default(0)
+  annualPriceCents     Int      @default(0)
+  currency             String   @default("USD")
+  maxSeats             Int      @default(1)
+  maxTrucks            Int      @default(2)
+  maxDrivers           Int      @default(2)
+  maxActiveLoads       Int      @default(5)
+  maxAiRequestsPerMonth Int     @default(50)
+  maxStorageMb         Int      @default(100)
+  maxEmailAccounts     Int      @default(0)
+  maxTelematicsConnections Int  @default(0)
+  retentionDays        Int      @default(30)
+  hasAdvancedAnalytics Boolean  @default(false)
+  hasCustomIntegrations Boolean @default(false)
+  isActive             Boolean  @default(true)
+  stripeMonthlyPriceId String?
+  stripeAnnualPriceId  String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model SubscriptionEvent {
+  id             String       @id @default(cuid())
+  subscriptionId String
+  eventType      String       // CREATED, RENEWED, UPGRADED, DOWNGRADED, CANCELED, RESUMED, PAYMENT_FAILED, TRIAL_STARTED, TRIAL_ENDED
+  fromPlanId     String?
+  toPlanId       String?
+  reason         String?
+  metadataJson   String?
+  createdAt      DateTime     @default(now())
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId, createdAt])
+}
+
+model UsageCounter {
+  id             String       @id @default(cuid())
+  organizationId String
+  metricKey      String       // AI_REQUESTS, DOCUMENT_STORAGE_BYTES, EMAIL_MESSAGES_SENT, DISPATCH_SMS
+  periodKey      String       // YYYY-MM (e.g. 2026-10) or LIFETIME
+  counterValue   Int          @default(0)
+  limitValue     Int          @default(0)
+  lastIncrementAt DateTime    @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, metricKey, periodKey])
+  @@index([organizationId, periodKey])
+}
+
+model BillingInvoice {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  provider           String       @default("MOCK") // MOCK, STRIPE
+  providerInvoiceId  String?      @unique
+  invoiceNumber      String?
+  amountDueCents     Int          @default(0)
+  amountPaidCents    Int          @default(0)
+  currency           String       @default("USD")
+  status             String       @default("PAID") // DRAFT, OPEN, PAID, UNCOLLECTIBLE, VOID
+  hostedInvoiceUrl   String?
+  invoicePdfUrl      String?
+  periodStart        DateTime
+  periodEnd          DateTime
+  paidAt             DateTime?
+  metadataJson       String?
+  createdAt          DateTime     @default(now())
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([providerInvoiceId])
+}
+
+model BillingWebhookEvent {
+  id             String    @id @default(cuid())
+  provider       String    @default("STRIPE") // STRIPE, MOCK
+  externalEventId String   @unique
+  eventType      String
+  payloadJson    String
+  status         String    @default("PENDING") // PENDING, PROCESSED, FAILED, IGNORED
+  errorMessage   String?
+  attempts       Int       @default(0)
+  receivedAt     DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([externalEventId])
+  @@index([status])
+}
+
+model BillingAuditEvent {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String?
+  action         String       // CHECKOUT_INITIATED, PLAN_CHANGED, SUBSCRIPTION_CANCELED, WEBHOOK_PROCESSED, USAGE_EXCEEDED
+  detailsJson    String?
+  ipAddress      String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+}
+
+

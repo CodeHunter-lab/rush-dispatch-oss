@@ -1,0 +1,56 @@
+{
+  "name": "rush-dispatch",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/prepare-prisma.js && next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:desktop": "playwright test --project=\"Desktop Chrome 1440x900\"",
+    "db:backup": "node scripts/backup-db.js",
+    "db:validate:pg": "prisma validate --schema=prisma/schema.postgresql.prisma",
+    "db:migrate:pg": "node scripts/postgres-migrate.js --apply",
+    "db:verify:pg": "node scripts/postgres-migrate.js --verify",
+    "prisma:prepare": "node scripts/prepare-prisma.js",
+    "prisma:generate:sqlite": "prisma generate --schema=prisma/schema.prisma",
+    "prisma:generate:pg": "prisma generate --schema=prisma/schema.postgresql.prisma",
+    "test:pg": "vitest run tests/postgres-integration.test.ts",
+    "test:smoke": "playwright test e2e/staging-smoke.spec.ts --project=\"Desktop Chrome 1440x900\""
+  },
+  "dependencies": {
+    "@google/genai": "^2.30.0",
+    "@prisma/client": "^5.21.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.453.0",
+    "next": "^14.2.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^3.10.1",
+    "tailwind-merge": "^2.5.4",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^20.16.11",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.2",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "14.2.15",
+    "jsdom": "^25.0.1",
+    "postcss": "^8.4.47",
+    "prisma": "^5.21.1",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.2"
+  }
+}
